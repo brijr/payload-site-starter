@@ -1,3 +1,4 @@
+import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
 import { payloadCloudPlugin } from '@payloadcms/payload-cloud'
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
@@ -12,7 +13,7 @@ import { searchFields } from '@/lib/search/fieldOverrides'
 import { beforeSyncWithSearch } from '@/lib/search/beforeSync'
 import { config } from '@/site.config'
 
-import { Page, Post } from '@/payload-types'
+import { Page, Post, User } from '@/payload-types'
 import { getServerSideURL } from '@/lib/utilities/getURL'
 
 const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
@@ -29,6 +30,7 @@ export const plugins: Plugin[] = [
   redirectsPlugin({
     collections: ['pages', 'posts'],
     overrides: {
+      admin: { group: 'Misc' },
       // @ts-expect-error - This is a valid override, mapped fields don't resolve to the same type
       fields: ({ defaultFields }) => {
         return defaultFields.map((field) => {
@@ -61,35 +63,45 @@ export const plugins: Plugin[] = [
       payment: false,
     },
     formOverrides: {
-      fields: ({ defaultFields }) => {
-        return defaultFields.map((field) => {
-          if ('name' in field && field.name === 'confirmationMessage') {
-            return {
-              ...field,
-              editor: lexicalEditor({
-                features: ({ rootFeatures }) => {
-                  return [
-                    ...rootFeatures,
-                    FixedToolbarFeature(),
-                    HeadingFeature({ enabledHeadingSizes: ['h1', 'h2', 'h3', 'h4'] }),
-                  ]
-                },
-              }),
-            }
-          }
-          return field
-        })
-      },
+      admin: { group: 'Forms and Surveys' },
+    },
+    formSubmissionOverrides: {
+      admin: { group: 'Forms and Surveys' },
     },
   }),
   searchPlugin({
     collections: ['posts'],
     beforeSync: beforeSyncWithSearch,
     searchOverrides: {
+      admin: { group: 'Misc', hidden: true },
       fields: ({ defaultFields }) => {
         return [...defaultFields, ...searchFields]
       },
     },
   }),
   payloadCloudPlugin(),
+  // Multi-tenant must run first so other plugins respect tenant scoping
+  multiTenantPlugin({
+    tenantsSlug: 'tenants',     // identify the Tenants collection
+    // disable tenant-based access constraints for admins
+    useTenantsCollectionAccess: true,
+    useTenantsListFilter: true,
+    // Temporarily disable tenant scoping for users
+    useUsersTenantFilter: false,
+    debug: true,
+    // allow super users to see all tenants
+    userHasAccessToAllTenants: (user) => !!user.roles?.includes('super'),
+    collections: {
+      navbars: { isGlobal: true },
+      posts: {},
+      'wordpress-posts': {},
+      pages: {},
+      media: {},
+      'standard-media': { isGlobal: true },
+      'rep-info': { isGlobal: true },
+      'site-seo': { isGlobal: true },
+      forms: {},
+      'form-submissions': {},
+    },
+  }),
 ]

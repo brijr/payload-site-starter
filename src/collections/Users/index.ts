@@ -12,14 +12,31 @@ export const Users: CollectionConfig = {
     update: authenticated,
   },
   admin: {
+    group: 'Admin',
     defaultColumns: ['name', 'email'],
     useAsTitle: 'name',
   },
-  auth: true,
+  auth: {
+    useAPIKey: true,
+  },
   fields: [
     {
       name: 'name',
       type: 'text',
+    },
+
+    {
+      name: 'roles',
+      type: 'select',
+      hasMany: true,
+      options: [
+        {
+          label: 'Super Admin',
+          value: 'super',
+        },
+      ],
+      defaultValue: [],
+      admin: { position: 'sidebar' },
     },
   ],
   timestamps: true,

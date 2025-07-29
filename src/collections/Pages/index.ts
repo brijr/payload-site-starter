@@ -6,12 +6,15 @@ import { BannerConfig } from '@/components/blocks/banner-block/config'
 import { ArchiveConfig } from '@/components/blocks/archive-block/config'
 import { CallToActionConfig } from '@/components/blocks/cta-block/config'
 import { ContentConfig } from '@/components/blocks/content-block/config'
+import { RichTextBlockConfig } from '@/components/blocks/richtext-block/config'
 import { FormBlockConfig } from '@/components/blocks/form-block/config'
 import { MediaBlockConfig } from '@/components/blocks/media-block/config'
+import { MediaGalleryBlockConfig } from '@/components/blocks/media-gallery-block/config'
 import { HeroConfig } from '@/components/heros/config'
 import { slugField } from '@/collections/fields/slug'
 import { populatePublishedAt } from '@/lib/hooks/populatePublishedAt'
 import { generatePreviewPath } from '@/lib/utilities/generatePreviewPath'
+import { generatePreviewAPIUrl } from '@/lib/utilities/generatePreviewAPIUrl'
 import { revalidateDelete, revalidatePage } from './hooks/revalidatePage'
 
 import {
@@ -35,13 +38,13 @@ export const Pages: CollectionConfig<'pages'> = {
     slug: true,
   },
   admin: {
+    group: 'Content',
     defaultColumns: ['title', 'slug', 'updatedAt'],
     livePreview: {
-      url: ({ data, req }) => {
-        const path = generatePreviewPath({
+      url: ({ data }) => {
+        const path = generatePreviewAPIUrl({
           slug: typeof data?.slug === 'string' ? data.slug : '',
           collection: 'pages',
-          req,
         })
 
         return path
@@ -77,6 +80,8 @@ export const Pages: CollectionConfig<'pages'> = {
                 CallToActionConfig,
                 ContentConfig,
                 MediaBlockConfig,
+                MediaGalleryBlockConfig,
+                RichTextBlockConfig,
                 ArchiveConfig,
                 FormBlockConfig,
                 BannerConfig,

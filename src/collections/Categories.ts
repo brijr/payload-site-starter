@@ -13,6 +13,7 @@ export const Categories: CollectionConfig = {
     update: authenticated,
   },
   admin: {
+    group: 'Admin',
     useAsTitle: 'title',
   },
   fields: [

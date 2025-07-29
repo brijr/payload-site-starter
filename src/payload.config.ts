@@ -1,4 +1,4 @@
-import { postgresAdapter } from '@payloadcms/db-postgres'
+import { mongooseAdapter } from '@payloadcms/db-mongodb'
 
 import sharp from 'sharp'
 import path from 'path'
@@ -7,22 +7,44 @@ import { buildConfig, PayloadRequest } from 'payload'
 import { fileURLToPath } from 'url'
 import { s3Storage } from '@payloadcms/storage-s3'
 
+import { Tenants } from './collections/Tenants'
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Users } from './collections/Users'
-import { Footer } from './components/site/footer/config'
+import { Authors } from './collections/Authors'
+import { Tags } from './collections/Tags'
+import { WordpressPosts } from './collections/WordpressPosts'
+
+
+import { Navbar } from './components/site/navbar/config'
+import { StandardMedia } from './collections/StandardMedia'
+import { RepInfo } from './collections/RepInfo'
+import { SiteSEO } from './collections/SiteSEO'
 import { Header } from './components/site/header/config'
+import { Footer } from './components/site/footer/config'
+import CustomDashboard from './components/admin/CustomDashboard'
 import { plugins } from '@/lib/plugins'
+
+import { CONTENT_COLLECTIONS } from './components/admin/collectionGroups'
 import { defaultLexical } from '@/collections/fields/defaultLexical'
 import { getServerSideURL } from '@/lib/utilities/getURL'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
+
 export default buildConfig({
   admin: {
+    components: {
+      views: {
+        Dashboard: {
+          Component: './components/admin/CustomDashboard',
+          path: '/',
+        } as any,
+      },
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },
@@ -52,13 +74,30 @@ export default buildConfig({
   },
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
-  db: postgresAdapter({
-    pool: {
-      connectionString: process.env.DATABASE_URI || '',
-    },
+  db: mongooseAdapter({
+    url: process.env.MONGODB_URI || '',
   }),
-  collections: [Pages, Posts, Media, Categories, Users],
-  cors: [getServerSideURL()].filter(Boolean),
+  // Reordered to control sidebar group order (Content, Site Settings, Forms and Surveys, Admin, Misc)
+  collections: [
+    // Content
+    Posts,
+    Pages,
+    WordpressPosts,
+    Media,
+    Categories,
+    // Site
+    Navbar,
+    StandardMedia,
+    RepInfo,
+    SiteSEO,
+    // Admin
+    Users,
+    Tenants,
+    // Misc (hidden)
+    Authors,
+    Tags,
+  ],
+  cors: '*',
   globals: [Header, Footer],
   plugins: [
     ...plugins,
